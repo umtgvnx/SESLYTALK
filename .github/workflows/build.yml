@@ -1,0 +1,40 @@
+name: Build Windows EXE
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Dosyalari al
+        uses: actions/checkout@v7
+
+      - name: Node.js kur
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Rust kur
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Tauri projesini olustur
+        shell: bash
+        run: |
+          npm install -g @tauri-apps/cli@latest
+          tauri init --ci --app-name "SESLYTALK" --window-title "SESLYTALK" --frontend-dist "../dist" --dev-url "http://localhost:1420" --before-dev-command "" --before-build-command ""
+          node -e "const fs=require('fs');const p='src-tauri/tauri.conf.json';const c=JSON.parse(fs.readFileSync(p,'utf8'));c.identifier='com.seslytalk.app';if(c.build)delete c.build.devUrl;fs.writeFileSync(p,JSON.stringify(c,null,2));"
+
+      - name: Windows EXE derle
+        shell: bash
+        run: tauri build
+
+      - name: Kurulum dosyasini yukle
+        uses: actions/upload-artifact@v7
+        with:
+          name: SESLYTALK-Windows
+          path: |
+            src-tauri/target/release/bundle/nsis/*.exe
+            src-tauri/target/release/bundle/msi/*.msi
