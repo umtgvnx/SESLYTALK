@@ -1,0 +1,1334 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>SESLY</title>
+  <style>
+    :root {
+      --bg: #080d0e;
+      --bg2: #0f1618;
+      --card: #141e21;
+      --card-hi: #1b282c;
+      --line: #233237;
+      --text: #eef3f4;
+      --muted: #8499a0;
+      --accent: #22c55e;
+      --accent-soft: rgba(34,197,94,.16);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245,158,11,.16);
+      --danger: #ef4444;
+      --danger-soft: rgba(239,68,68,.16);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      font-family: "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(900px 420px at 12% -10%, rgba(34,197,94,.10), transparent 60%),
+        radial-gradient(700px 380px at 92% 0%, rgba(245,158,11,.08), transparent 55%),
+        var(--bg);
+      color: var(--text);
+      overflow: hidden;
+    }
+    button, input, select { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    .hidden { display: none !important; }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: grid;
+      place-items: center;
+      padding: 18px;
+      background: rgba(5, 9, 10, .82);
+      backdrop-filter: blur(12px);
+    }
+    .login-card {
+      width: min(440px, 100%);
+      background: linear-gradient(160deg, #141f22, #0d1416);
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      padding: 26px;
+      box-shadow: 0 24px 80px rgba(0,0,0,.55);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; letter-spacing: .06em; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 11px;
+      display: grid; place-items: center;
+      background: linear-gradient(135deg, var(--accent), #10b981);
+      color: #04130a; flex: 0 0 auto;
+    }
+    .sub { color: var(--muted); font-size: 13px; margin: 8px 0 18px; line-height: 1.45; }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    .input {
+      width: 100%; border: 1px solid var(--line); background: #0b1113;
+      border-radius: 12px; padding: 10px 12px; outline: none; transition: border-color .15s;
+    }
+    .input:focus { border-color: var(--accent); }
+    .swatches { display: flex; gap: 8px; }
+    .swatch { width: 26px; height: 26px; border-radius: 99px; border: 2px solid transparent; padding: 0; }
+    .swatch.active { border-color: #fff; transform: scale(1.08); }
+    .btn-primary {
+      width: 100%; border: 0; border-radius: 13px; padding: 11px 16px;
+      background: linear-gradient(135deg, var(--accent), #16a34a);
+      color: #03150a; font-weight: 700; margin-top: 6px;
+    }
+    .btn-primary:hover { filter: brightness(1.07); }
+    .err-msg { color: #fca5a5; font-size: 12.5px; margin-top: 10px; min-height: 16px; }
+
+    .app { height: 100%; display: grid; grid-template-rows: 60px 1fr; }
+    .topbar {
+      display: flex; align-items: center; gap: 12px; padding: 0 16px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(11,17,19,.86); backdrop-filter: blur(10px); overflow-x: auto;
+    }
+    .tabs-group {
+      display: flex; align-items: center; gap: 6px; padding: 4px;
+      border-radius: 999px; background: var(--bg2); border: 1px solid var(--line); flex: 0 0 auto;
+    }
+    .tab-pill {
+      border: 0; background: transparent; color: var(--muted); padding: 6px 12px;
+      border-radius: 999px; font-size: 13px; font-weight: 600;
+      display: flex; align-items: center; gap: 6px; white-space: nowrap;
+      transition: background .15s, color .15s;
+    }
+    .tab-pill:hover { color: var(--text); background: rgba(255,255,255,.05); }
+    .tab-pill.active-voice { background: var(--accent-soft); color: #86efac; }
+    .tab-pill.active-text { background: var(--amber-soft); color: #fcd34d; }
+    .pill-cnt { font-size: 11px; padding: 1px 6px; border-radius: 999px; background: rgba(255,255,255,.09); }
+    .spacer { flex: 1; }
+    .top-badge {
+      font-size: 12px; color: var(--muted); padding: 6px 10px; border-radius: 999px;
+      background: var(--bg2); border: 1px solid var(--line); white-space: nowrap;
+    }
+    .top-badge.admin { color: #fcd34d; border-color: rgba(245,158,11,.4); background: var(--amber-soft); }
+    .icon-btn {
+      border: 1px solid var(--line); background: var(--bg2); border-radius: 11px;
+      padding: 7px 11px; font-size: 13px; font-weight: 600; white-space: nowrap;
+    }
+    .icon-btn:hover { background: var(--card-hi); }
+
+    .workspace { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(300px, .9fr); min-height: 0; }
+    @media (max-width: 860px) {
+      .workspace { grid-template-columns: 1fr; grid-template-rows: 1.05fr .95fr; }
+    }
+
+    .stage {
+      position: relative; display: flex; flex-direction: column; padding: 18px;
+      padding-bottom: 92px; min-height: 0; overflow-y: auto; border-right: 1px solid var(--line);
+    }
+    .stage-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+    .stage-title { font-size: 20px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+    .lock-tag {
+      font-size: 11px; padding: 3px 8px; border-radius: 999px;
+      background: var(--amber-soft); color: #fcd34d; font-weight: 700;
+    }
+    .stage-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); gap: 12px; }
+    .empty-stage {
+      border: 1px dashed var(--line); border-radius: 18px; padding: 36px 18px;
+      text-align: center; color: var(--muted); font-size: 14px;
+    }
+    .tile {
+      background: linear-gradient(170deg, var(--card), #10171a); border: 1.5px solid var(--line);
+      border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 10px;
+      transition: border-color .14s, box-shadow .14s;
+    }
+    .tile.speaking { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(34,197,94,.20); }
+    .tile-top { display: flex; align-items: center; gap: 11px; }
+    .avatar {
+      width: 44px; height: 44px; border-radius: 15px; display: grid; place-items: center;
+      font-weight: 800; font-size: 16px; color: #06130b; flex: 0 0 auto;
+    }
+    .tile-name { font-weight: 700; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tile-flags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 3px; }
+    .chip {
+      font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 999px;
+      background: rgba(255,255,255,.07); color: var(--muted);
+    }
+    .chip.ok { background: var(--accent-soft); color: #86efac; }
+    .chip.warn { background: var(--amber-soft); color: #fcd34d; }
+    .chip.bad { background: var(--danger-soft); color: #fca5a5; }
+    .vol-row { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--muted); }
+    .vol-row input[type="range"] { flex: 1; accent-color: var(--accent); }
+    .tile-admin { display: flex; gap: 6px; padding-top: 4px; border-top: 1px solid var(--line); }
+    .mini-btn {
+      flex: 1; border: 1px solid var(--line); background: #0d1416; border-radius: 9px;
+      padding: 5px 6px; font-size: 11px; font-weight: 700; color: var(--muted);
+    }
+    .mini-btn:hover { color: var(--text); background: var(--card-hi); }
+    .mini-btn.danger:hover { border-color: var(--danger); color: #fca5a5; }
+
+    .online-bar { margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--line); }
+    .section-lbl { font-size: 12px; color: var(--muted); margin-bottom: 10px; font-weight: 700; }
+    .online-chips { display: flex; flex-wrap: wrap; gap: 7px; }
+    .online-chip {
+      display: inline-flex; align-items: center; gap: 7px; background: var(--card);
+      border: 1px solid var(--line); padding: 5px 10px; border-radius: 999px; font-size: 12.5px;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 99px; }
+
+    .dock {
+      position: fixed; left: 18px; bottom: 16px; z-index: 20;
+      display: flex; align-items: center; gap: 8px; padding: 8px 12px;
+      border-radius: 999px; background: rgba(15, 22, 24, .92);
+      border: 1px solid var(--line); box-shadow: 0 14px 40px rgba(0,0,0,.5);
+      backdrop-filter: blur(12px); max-width: calc(100vw - 36px); overflow-x: auto;
+    }
+    .dock-btn {
+      border: 1px solid var(--line); background: var(--card); padding: 9px 13px;
+      border-radius: 999px; font-size: 13px; font-weight: 700; white-space: nowrap;
+    }
+    .dock-btn.off { background: var(--danger-soft); border-color: rgba(239,68,68,.5); color: #fca5a5; }
+    .dock-btn.on { background: var(--accent-soft); border-color: rgba(34,197,94,.5); color: #86efac; }
+    .dock-btn.ptt { background: var(--amber-soft); border-color: rgba(245,158,11,.5); color: #fcd34d; }
+    .meter {
+      width: 68px; height: 8px; border-radius: 99px; background: #080d0e;
+      overflow: hidden; border: 1px solid var(--line); flex: 0 0 auto;
+    }
+    .meter > div {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--amber)); transition: width .08s linear;
+    }
+
+    .chat-pane { display: flex; flex-direction: column; min-height: 0; background: rgba(11,16,18,.68); }
+    .chat-head {
+      padding: 14px 16px; border-bottom: 1px solid var(--line);
+      display: flex; align-items: center; gap: 8px; font-weight: 800;
+    }
+    .chat-list { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+    .bubble-row { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+    .bubble-row.me { align-items: flex-end; }
+    .bubble-meta { font-size: 11.5px; color: var(--muted); display: flex; align-items: center; gap: 6px; padding: 0 4px; }
+    .bubble {
+      position: relative; max-width: 88%; background: var(--card); border: 1px solid var(--line);
+      border-radius: 16px 16px 16px 4px; padding: 9px 13px; font-size: 13.5px;
+      line-height: 1.45; word-break: break-word;
+    }
+    .bubble-row.me .bubble {
+      background: linear-gradient(145deg, rgba(34,197,94,.20), rgba(16,185,129,.12));
+      border-color: rgba(34,197,94,.38); border-radius: 16px 16px 4px 16px;
+    }
+    .del-msg { border: 0; background: transparent; color: var(--muted); font-size: 11px; padding: 0 4px; }
+    .del-msg:hover { color: #fca5a5; }
+    .chat-form { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--line); background: var(--bg2); }
+    .send-btn { border: 0; border-radius: 12px; padding: 0 16px; background: var(--accent); color: #03150a; font-weight: 800; }
+
+    .modal-card {
+      width: min(470px, 100%); max-height: 86vh; overflow-y: auto;
+      background: linear-gradient(160deg, #152024, #0d1416); border: 1px solid var(--line);
+      border-radius: 22px; padding: 22px;
+    }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; font-size: 17px; font-weight: 800; }
+    .row { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
+    .chk { display: flex; align-items: center; gap: 8px; font-size: 13px; margin-bottom: 10px; cursor: pointer; }
+    .list-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 9px 11px; border: 1px solid var(--line); border-radius: 12px;
+      background: #0c1214; margin-bottom: 7px; font-size: 13px;
+    }
+    .toast {
+      position: fixed; top: 72px; left: 50%; transform: translateX(-50%); z-index: 60;
+      padding: 9px 16px; border-radius: 999px; background: #172327; border: 1px solid var(--line);
+      font-size: 13px; box-shadow: 0 12px 30px rgba(0,0,0,.45);
+    }
+  </style>
+</head>
+<body>
+  <div id="login-overlay" class="overlay">
+    <form id="login-form" class="login-card">
+      <div class="brand">
+        <div class="brand-mark">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+            <path d="M4 12v0M8 8v8M12 4v16M16 9v6M20 12v0"/>
+          </svg>
+        </div>
+        <span>SESLY</span>
+      </div>
+      <div class="sub">Düşük RAM tüketimli sesli sohbet ve mesajlaşma stüdyosu. Sunucu adresini girip odana katıl.</div>
+
+      <div class="field">
+        <label>Kullanıcı Adın</label>
+        <input id="in-name" class="input" maxlength="24" placeholder="Örn: Ayaz" required />
+      </div>
+      <div class="field">
+        <label>Sunucu Adresi</label>
+        <input id="in-server" class="input" placeholder="https://xxxx.onrender.com veya http://localhost:3000" />
+      </div>
+      <div class="row">
+        <div class="field" style="flex:1;margin:0">
+          <label>Sunucu Şifresi (varsa)</label>
+          <input id="in-pass" class="input" type="password" placeholder="Opsiyonel" />
+        </div>
+        <div class="field" style="flex:1;margin:0">
+          <label>Yönetici Anahtarı (sahip)</label>
+          <input id="in-admin" class="input" type="password" placeholder="Opsiyonel" />
+        </div>
+      </div>
+      <div class="field" style="margin-top:12px">
+        <label>Profil Rengin</label>
+        <div id="color-picks" class="swatches"></div>
+      </div>
+      <button id="btn-connect" type="submit" class="btn-primary">Bağlan</button>
+      <div id="login-err" class="err-msg"></div>
+    </form>
+  </div>
+
+  <div class="app">
+    <header class="topbar">
+      <div class="brand" style="font-size:15px">
+        <div class="brand-mark" style="width:28px;height:28px;border-radius:9px">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+            <path d="M4 12v0M8 8v8M12 4v16M16 9v6M20 12v0"/>
+          </svg>
+        </div>
+        <span>SESLY</span>
+      </div>
+      <div id="voice-tabs" class="tabs-group"></div>
+      <div id="text-tabs" class="tabs-group"></div>
+      <div class="spacer"></div>
+      <div id="ping-pill" class="top-badge">-- ms</div>
+      <div id="self-badge" class="top-badge">Bağlı değil</div>
+      <button id="btn-admin" class="icon-btn hidden">Yönetim</button>
+      <button id="btn-settings" class="icon-btn">Ses Ayarı</button>
+      <button id="btn-logout" class="icon-btn">Çıkış</button>
+    </header>
+
+    <main class="workspace">
+      <section class="stage">
+        <div class="stage-head">
+          <div class="stage-title">
+            <span id="stage-title">Ses Odası</span>
+            <span id="stage-lock-badge" class="lock-tag hidden">KİLİTLİ</span>
+          </div>
+          <button id="btn-join-leave" class="icon-btn">Sese Katıl</button>
+        </div>
+        <div id="stage-grid" class="stage-grid"></div>
+        <div class="online-bar">
+          <div class="section-lbl" id="online-title">Sunucudaki Kişiler (0)</div>
+          <div id="online-list" class="online-chips"></div>
+        </div>
+      </section>
+
+      <aside class="chat-pane">
+        <div class="chat-head">
+          <span id="chat-title">#genel</span>
+          <span id="chat-lock-badge" class="lock-tag hidden">KİLİTLİ</span>
+        </div>
+        <div id="chat-messages" class="chat-list"></div>
+        <form id="chat-form" class="chat-form">
+          <input id="chat-input" class="input" maxlength="1000" placeholder="Mesaj yaz... (Enter gönderir)" />
+          <button type="submit" class="send-btn">Gönder</button>
+        </form>
+      </aside>
+    </main>
+  </div>
+
+  <div id="dock" class="dock hidden">
+    <button id="btn-mic" class="dock-btn on">Mikrofon: Açık (M)</button>
+    <button id="btn-deaf" class="dock-btn">Kulaklık: Açık (D)</button>
+    <button id="btn-ptt" class="dock-btn">Bas-Konuş: Kapalı</button>
+    <div class="meter" title="Mikrofon seviyesi"><div id="self-meter-fill"></div></div>
+  </div>
+
+  <div id="modal-settings" class="overlay hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <span>Ses Ayarları</span>
+        <button class="icon-btn" data-close="modal-settings">Kapat</button>
+      </div>
+      <div class="field">
+        <label>Mikrofon</label>
+        <select id="sel-mic" class="input"></select>
+      </div>
+      <div class="field">
+        <label>Hoparlör / Kulaklık</label>
+        <select id="sel-spk" class="input"></select>
+      </div>
+      <label class="chk"><input id="chk-ptt" type="checkbox" /> Bas-Konuş modu kullan</label>
+      <div class="field">
+        <label>Bas-Konuş Tuşu (tek harf, örn: V)</label>
+        <input id="in-ptt-key" class="input" maxlength="1" value="V" />
+      </div>
+      <label class="chk"><input id="chk-ns" type="checkbox" checked /> Gürültü engelleme</label>
+      <label class="chk"><input id="chk-ec" type="checkbox" checked /> Yankı engelleme</label>
+      <label class="chk"><input id="chk-agc" type="checkbox" checked /> Otomatik ses seviyesi</label>
+      <div class="row">
+        <button id="btn-test-mic" type="button" class="icon-btn">Mikrofon Testi</button>
+        <div class="meter" style="flex:1"><div id="test-meter-fill"></div></div>
+      </div>
+      <button id="btn-save-settings" type="button" class="btn-primary">Kaydet ve Uygula</button>
+    </div>
+  </div>
+
+  <div id="modal-admin" class="overlay hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <span>Sunucu Yönetimi</span>
+        <button class="icon-btn" data-close="modal-admin">Kapat</button>
+      </div>
+      <div class="section-lbl">Yeni Oda Oluştur</div>
+      <div class="row">
+        <input id="in-new-room" class="input" maxlength="28" placeholder="Oda adı..." style="flex:1" />
+        <select id="sel-new-type" class="input" style="width:120px">
+          <option value="voice">Ses</option>
+          <option value="text">Yazı</option>
+        </select>
+        <button id="btn-add-room" class="icon-btn" type="button">Ekle</button>
+      </div>
+      <div class="section-lbl" style="margin-top:16px">Mevcut Odalar</div>
+      <div id="admin-rooms"></div>
+      <div class="section-lbl" style="margin-top:16px">Engellenen IP Listesi</div>
+      <div id="admin-bans"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    const COLORS = ['#22c55e','#14b8a6','#38bdf8','#f59e0b','#f97316','#fb7185','#a78bfa'];
+    const ICE_CONFIG = {
+      iceServers: [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' }
+      ]
+    };
+
+    const prefs = JSON.parse(localStorage.getItem('sesly_prefs') || '{}');
+    const state = {
+      ws: null,
+      self: null,
+      rooms: [],
+      users: new Map(),
+      messages: {},
+      bans: [],
+      activeTextRoomId: null,
+      selectedVoiceRoomId: null,
+      joinedVoiceRoomId: null,
+      color: prefs.color || COLORS[0],
+      volumes: prefs.volumes || {},
+      pttEnabled: Boolean(prefs.pttEnabled),
+      pttKey: (prefs.pttKey || 'V').toUpperCase(),
+      pttHeld: false,
+      micId: prefs.micId || '',
+      spkId: prefs.spkId || '',
+      ns: prefs.ns !== false,
+      ec: prefs.ec !== false,
+      agc: prefs.agc !== false,
+      muted: false,
+      deafened: false,
+      localStream: null,
+      audioCtx: null,
+      localAnalyser: null,
+      peers: new Map(),
+      speaking: new Set(),
+      pingTimer: null,
+      vadTimer: null,
+      testStream: null,
+      testTimer: null
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, (c) => ({
+        '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+      }[c]));
+    }
+
+    function savePrefs() {
+      localStorage.setItem('sesly_prefs', JSON.stringify({
+        name: $('in-name').value.trim(),
+        server: $('in-server').value.trim(),
+        color: state.color,
+        volumes: state.volumes,
+        pttEnabled: state.pttEnabled,
+        pttKey: state.pttKey,
+        micId: state.micId,
+        spkId: state.spkId,
+        ns: state.ns,
+        ec: state.ec,
+        agc: state.agc
+      }));
+    }
+
+    let toastTimer = null;
+    function toast(text) {
+      const el = $('toast');
+      el.textContent = text;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
+    }
+
+    function toWsUrl(raw) {
+      const s = (raw || '').trim().replace(/\/+$/, '');
+      if (!s) {
+        if (location.protocol === 'http:' || location.protocol === 'https:') {
+          return (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host;
+        }
+        return 'ws://localhost:3000';
+      }
+      if (s.startsWith('https://')) return 'wss://' + s.slice(8);
+      if (s.startsWith('http://')) return 'ws://' + s.slice(7);
+      if (s.startsWith('ws://') || s.startsWith('wss://')) return s;
+      if (s.startsWith('localhost') || /^(\d{1,3}\.){3}\d{1,3}/.test(s)) return 'ws://' + s;
+      return 'wss://' + s;
+    }
+
+    function send(obj) {
+      if (state.ws && state.ws.readyState === WebSocket.OPEN) {
+        state.ws.send(JSON.stringify(obj));
+      }
+    }
+
+    function ensureAudioCtx() {
+      if (!state.audioCtx) {
+        state.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (state.spkId && typeof state.audioCtx.setSinkId === 'function') {
+          state.audioCtx.setSinkId(state.spkId).catch(() => {});
+        }
+      }
+      if (state.audioCtx.state === 'suspended') {
+        state.audioCtx.resume().catch(() => {});
+      }
+      return state.audioCtx;
+    }
+
+    const colorWrap = $('color-picks');
+    COLORS.forEach((c) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'swatch' + (c === state.color ? ' active' : '');
+      b.style.background = c;
+      b.onclick = () => {
+        state.color = c;
+        colorWrap.querySelectorAll('.swatch').forEach((x) => x.classList.remove('active'));
+        b.classList.add('active');
+      };
+      colorWrap.appendChild(b);
+    });
+
+    $('in-name').value = prefs.name || '';
+    $('in-server').value = prefs.server || (location.protocol.startsWith('http') ? location.origin : '');
+    $('chk-ptt').checked = state.pttEnabled;
+    $('in-ptt-key').value = state.pttKey;
+    $('chk-ns').checked = state.ns;
+    $('chk-ec').checked = state.ec;
+    $('chk-agc').checked = state.agc;
+
+    $('login-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      $('login-err').textContent = '';
+      const name = $('in-name').value.trim();
+      if (!name) return;
+      ensureAudioCtx();
+      savePrefs();
+      const url = toWsUrl($('in-server').value);
+      $('btn-connect').disabled = true;
+      $('btn-connect').textContent = 'Bağlanılıyor...';
+
+      if (state.ws) state.ws.close();
+      let ws;
+      try {
+        ws = new WebSocket(url);
+      } catch {
+        $('login-err').textContent = 'Sunucu adresi geçersiz.';
+        $('btn-connect').disabled = false;
+        $('btn-connect').textContent = 'Bağlan';
+        return;
+      }
+      state.ws = ws;
+
+      ws.onopen = () => {
+        send({
+          type: 'join',
+          name,
+          color: state.color,
+          serverPass: $('in-pass').value,
+          adminKey: $('in-admin').value
+        });
+        clearInterval(state.pingTimer);
+        state.pingTimer = setInterval(() => send({ type: 'ping', ts: Date.now() }), 20000);
+        send({ type: 'ping', ts: Date.now() });
+      };
+
+      ws.onmessage = (ev) => {
+        let msg;
+        try { msg = JSON.parse(ev.data); } catch { return; }
+        handleServerMsg(msg);
+      };
+
+      ws.onerror = () => {
+        $('login-err').textContent = 'Sunucuya ulaşılamadı. Adresi ve sunucunun açık olduğunu kontrol et.';
+      };
+
+      ws.onclose = () => {
+        clearInterval(state.pingTimer);
+        $('btn-connect').disabled = false;
+        $('btn-connect').textContent = 'Bağlan';
+        leaveVoiceLocal();
+        if (state.self) {
+          state.self = null;
+          $('login-overlay').classList.remove('hidden');
+          $('dock').classList.add('hidden');
+          $('self-badge').textContent = 'Bağlı değil';
+          $('ping-pill').textContent = '-- ms';
+        }
+      };
+    });
+
+    async function handleServerMsg(msg) {
+      if (msg.type === 'pong') {
+        const rtt = Math.max(0, Date.now() - Number(msg.ts || Date.now()));
+        $('ping-pill').textContent = `${rtt} ms`;
+        return;
+      }
+      if (msg.type === 'error') {
+        if (!state.self) {
+          $('login-err').textContent = msg.message || 'Bağlantı hatası.';
+          $('btn-connect').disabled = false;
+          $('btn-connect').textContent = 'Bağlan';
+        } else {
+          toast(msg.message || 'İşlem başarısız.');
+        }
+        return;
+      }
+      if (msg.type === 'info') {
+        toast(msg.message || '');
+        return;
+      }
+      if (msg.type === 'banned') {
+        toast(msg.message || 'Sunucudan engellendin.');
+        $('login-err').textContent = msg.message || 'Sunucudan engellendin.';
+        return;
+      }
+      if (msg.type === 'welcome') {
+        state.self = msg.self;
+        state.rooms = msg.rooms || [];
+        state.messages = msg.messages || {};
+        state.bans = msg.bans || [];
+        state.users = new Map((msg.users || []).map((u) => [u.id, u]));
+        state.muted = Boolean(state.self.muted);
+        state.deafened = Boolean(state.self.deafened);
+
+        const firstText = state.rooms.find((r) => r.type === 'text');
+        const firstVoice = state.rooms.find((r) => r.type === 'voice');
+        state.activeTextRoomId = firstText ? firstText.id : null;
+        state.selectedVoiceRoomId = firstVoice ? firstVoice.id : null;
+
+        $('login-overlay').classList.add('hidden');
+        $('dock').classList.remove('hidden');
+        $('self-badge').textContent = state.self.isAdmin ? `${state.self.name} · Sahip` : state.self.name;
+        $('self-badge').classList.toggle('admin', Boolean(state.self.isAdmin));
+        $('btn-admin').classList.toggle('hidden', !state.self.isAdmin);
+
+        renderAll();
+        updateDockUi();
+        return;
+      }
+      if (msg.type === 'user-joined') {
+        state.users.set(msg.user.id, msg.user);
+        renderAll();
+        return;
+      }
+      if (msg.type === 'user-left') {
+        state.users.delete(msg.userId);
+        cleanupPeer(msg.userId);
+        renderAll();
+        return;
+      }
+      if (msg.type === 'user-updated') {
+        state.users.set(msg.user.id, msg.user);
+        if (state.self && msg.user.id === state.self.id) {
+          state.self = msg.user;
+          if (state.self.serverMuted) {
+            state.muted = true;
+            applyLocalTrackState();
+          }
+          updateDockUi();
+        }
+        renderAll();
+        return;
+      }
+      if (msg.type === 'rooms-updated') {
+        state.rooms = msg.rooms || [];
+        if (!state.rooms.some((r) => r.id === state.activeTextRoomId)) {
+          const ft = state.rooms.find((r) => r.type === 'text');
+          state.activeTextRoomId = ft ? ft.id : null;
+        }
+        if (!state.rooms.some((r) => r.id === state.selectedVoiceRoomId)) {
+          const fv = state.rooms.find((r) => r.type === 'voice');
+          state.selectedVoiceRoomId = fv ? fv.id : null;
+        }
+        renderAll();
+        return;
+      }
+      if (msg.type === 'bans-updated') {
+        state.bans = msg.bans || [];
+        renderAdminLists();
+        return;
+      }
+      if (msg.type === 'chat') {
+        const list = state.messages[msg.message.roomId] || (state.messages[msg.message.roomId] = []);
+        list.push(msg.message);
+        if (list.length > 100) list.shift();
+        if (msg.message.roomId === state.activeTextRoomId) renderChat();
+        return;
+      }
+      if (msg.type === 'msg-deleted') {
+        const list = state.messages[msg.roomId];
+        if (list) {
+          state.messages[msg.roomId] = list.filter((m) => m.id !== msg.msgId);
+          if (msg.roomId === state.activeTextRoomId) renderChat();
+        }
+        return;
+      }
+      if (msg.type === 'voice-joined') {
+        cleanupAllPeers();
+        state.joinedVoiceRoomId = msg.roomId;
+        state.selectedVoiceRoomId = msg.roomId;
+        await acquireMic();
+        applyLocalTrackState();
+        startVadLoop();
+        for (const peerId of (msg.peers || [])) {
+          await createPeer(peerId, true);
+        }
+        renderAll();
+        updateDockUi();
+        return;
+      }
+      if (msg.type === 'voice-peer-left') {
+        cleanupPeer(msg.peerId);
+        renderStage();
+        return;
+      }
+      if (msg.type === 'kicked-voice') {
+        toast(msg.message || 'Ses odasından çıkarıldın.');
+        leaveVoiceLocal();
+        renderAll();
+        return;
+      }
+      if (msg.type === 'rtc-offer') {
+        const p = await createPeer(msg.from, false);
+        await p.pc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
+        flushCandidates(p);
+        const answer = await p.pc.createAnswer();
+        await p.pc.setLocalDescription(answer);
+        send({ type: 'rtc-answer', to: msg.from, sdp: p.pc.localDescription });
+        return;
+      }
+      if (msg.type === 'rtc-answer') {
+        const p = state.peers.get(msg.from);
+        if (!p) return;
+        await p.pc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
+        flushCandidates(p);
+        return;
+      }
+      if (msg.type === 'rtc-ice') {
+        const p = state.peers.get(msg.from);
+        if (!p || !msg.candidate) return;
+        if (p.pc.remoteDescription) {
+          p.pc.addIceCandidate(new RTCIceCandidate(msg.candidate)).catch(() => {});
+        } else {
+          p.pending.push(msg.candidate);
+        }
+      }
+    }
+
+    async function acquireMic() {
+      if (state.localStream) return true;
+      try {
+        const audio = { echoCancellation: state.ec, noiseSuppression: state.ns, autoGainControl: state.agc };
+        if (state.micId) audio.deviceId = { exact: state.micId };
+        state.localStream = await navigator.mediaDevices.getUserMedia({ audio });
+        const ctx = ensureAudioCtx();
+        const src = ctx.createMediaStreamSource(state.localStream);
+        state.localAnalyser = ctx.createAnalyser();
+        state.localAnalyser.fftSize = 256;
+        src.connect(state.localAnalyser);
+        return true;
+      } catch {
+        toast('Mikrofon açılamadı — sadece dinleme modundasın.');
+        return false;
+      }
+    }
+
+    function stopMic() {
+      if (state.localStream) {
+        state.localStream.getTracks().forEach((t) => t.stop());
+        state.localStream = null;
+      }
+      state.localAnalyser = null;
+      $('self-meter-fill').style.width = '0%';
+    }
+
+    function effectiveMicEnabled() {
+      if (!state.self || state.self.serverMuted || state.deafened || state.muted) return false;
+      if (state.pttEnabled) return state.pttHeld;
+      return true;
+    }
+
+    function applyLocalTrackState() {
+      const enabled = effectiveMicEnabled();
+      if (state.localStream) {
+        state.localStream.getAudioTracks().forEach((t) => { t.enabled = enabled; });
+      }
+    }
+
+    function pushSelfState() {
+      send({
+        type: 'self-state',
+        muted: state.muted || (state.pttEnabled && !state.pttHeld),
+        deafened: state.deafened
+      });
+    }
+
+    async function createPeer(peerId, isOfferer) {
+      if (state.peers.has(peerId)) return state.peers.get(peerId);
+      const pc = new RTCPeerConnection(ICE_CONFIG);
+      const peerObj = { pc, gain: null, analyser: null, data: null, audioEl: null, pending: [] };
+      state.peers.set(peerId, peerObj);
+
+      if (state.localStream) {
+        state.localStream.getTracks().forEach((t) => pc.addTrack(t, state.localStream));
+      } else if (isOfferer) {
+        pc.addTransceiver('audio', { direction: 'recvonly' });
+      }
+
+      pc.onicecandidate = (ev) => {
+        if (ev.candidate) {
+          send({ type: 'rtc-ice', to: peerId, candidate: ev.candidate });
+        }
+      };
+
+      pc.ontrack = (ev) => {
+        const stream = ev.streams[0];
+        if (!stream) return;
+        const audioEl = document.createElement('audio');
+        audioEl.autoplay = true;
+        audioEl.playsInline = true;
+        audioEl.muted = true;
+        audioEl.srcObject = stream;
+        audioEl.play().catch(() => {});
+        document.body.appendChild(audioEl);
+
+        const ctx = ensureAudioCtx();
+        const src = ctx.createMediaStreamSource(stream);
+        const gain = ctx.createGain();
+        const vol = state.volumes[peerId] ?? 100;
+        gain.gain.value = state.deafened ? 0 : (vol / 100);
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = 256;
+        src.connect(gain);
+        gain.connect(analyser);
+        analyser.connect(ctx.destination);
+
+        peerObj.audioEl = audioEl;
+        peerObj.gain = gain;
+        peerObj.analyser = analyser;
+        peerObj.data = new Uint8Array(analyser.frequencyBinCount);
+      };
+
+      pc.onconnectionstatechange = () => {
+        if (pc.connectionState === 'failed') {
+          toast('Bir kullanıcıyla doğrudan ses bağlantısı kurulamadı (NAT engeli olabilir).');
+        }
+      };
+
+      if (isOfferer) {
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+        send({ type: 'rtc-offer', to: peerId, sdp: pc.localDescription });
+      }
+      return peerObj;
+    }
+
+    function flushCandidates(peerObj) {
+      while (peerObj.pending.length) {
+        const c = peerObj.pending.shift();
+        peerObj.pc.addIceCandidate(new RTCIceCandidate(c)).catch(() => {});
+      }
+    }
+
+    function cleanupPeer(peerId) {
+      const p = state.peers.get(peerId);
+      if (!p) return;
+      try { p.pc.close(); } catch {}
+      try { if (p.gain) p.gain.disconnect(); } catch {}
+      try { if (p.analyser) p.analyser.disconnect(); } catch {}
+      if (p.audioEl) {
+        p.audioEl.pause();
+        p.audioEl.srcObject = null;
+        p.audioEl.remove();
+      }
+      state.peers.delete(peerId);
+      state.speaking.delete(peerId);
+    }
+
+    function cleanupAllPeers() {
+      for (const id of Array.from(state.peers.keys())) cleanupPeer(id);
+    }
+
+    function leaveVoiceLocal() {
+      cleanupAllPeers();
+      stopMic();
+      clearInterval(state.vadTimer);
+      state.vadTimer = null;
+      state.joinedVoiceRoomId = null;
+      state.speaking.clear();
+      updateDockUi();
+    }
+
+    function startVadLoop() {
+      clearInterval(state.vadTimer);
+      const localBuf = new Uint8Array(128);
+      state.vadTimer = setInterval(() => {
+        const nextSpeaking = new Set();
+        if (state.localAnalyser && effectiveMicEnabled()) {
+          state.localAnalyser.getByteFrequencyData(localBuf);
+          const avg = localBuf.reduce((a, b) => a + b, 0) / localBuf.length;
+          $('self-meter-fill').style.width = `${Math.min(100, avg * 2.2)}%`;
+          if (avg > 14 && state.self) nextSpeaking.add(state.self.id);
+        } else {
+          $('self-meter-fill').style.width = '0%';
+        }
+        for (const [peerId, p] of state.peers.entries()) {
+          if (p.analyser && p.data && !state.deafened) {
+            p.analyser.getByteFrequencyData(p.data);
+            const avg = p.data.reduce((a, b) => a + b, 0) / p.data.length;
+            if (avg > 14) nextSpeaking.add(peerId);
+          }
+        }
+        state.speaking = nextSpeaking;
+        document.querySelectorAll('.tile[data-uid]').forEach((el) => {
+          el.classList.toggle('speaking', state.speaking.has(el.dataset.uid));
+        });
+      }, 100);
+    }
+
+    function renderAll() {
+      renderTopTabs();
+      renderStage();
+      renderChat();
+      renderAdminLists();
+    }
+
+    function renderTopTabs() {
+      const vWrap = $('voice-tabs');
+      const tWrap = $('text-tabs');
+      vWrap.innerHTML = '';
+      tWrap.innerHTML = '';
+
+      state.rooms.filter((r) => r.type === 'voice').forEach((r) => {
+        const cnt = Array.from(state.users.values()).filter((u) => u.voiceRoomId === r.id).length;
+        const b = document.createElement('button');
+        b.className = 'tab-pill' + (state.selectedVoiceRoomId === r.id ? ' active-voice' : '');
+        b.innerHTML = `${r.locked ? '&#128274; ' : ''}<span>${esc(r.name)}</span><span class="pill-cnt">${cnt}</span>`;
+        b.onclick = () => {
+          state.selectedVoiceRoomId = r.id;
+          renderTopTabs();
+          renderStage();
+        };
+        vWrap.appendChild(b);
+      });
+
+      state.rooms.filter((r) => r.type === 'text').forEach((r) => {
+        const b = document.createElement('button');
+        b.className = 'tab-pill' + (state.activeTextRoomId === r.id ? ' active-text' : '');
+        b.innerHTML = `${r.locked ? '&#128274; ' : ''}<span>#${esc(r.name)}</span>`;
+        b.onclick = () => {
+          state.activeTextRoomId = r.id;
+          renderTopTabs();
+          renderChat();
+        };
+        tWrap.appendChild(b);
+      });
+    }
+
+    function renderStage() {
+      const room = state.rooms.find((r) => r.id === state.selectedVoiceRoomId);
+      $('stage-title').textContent = room ? room.name : 'Ses Odası';
+      $('stage-lock-badge').classList.toggle('hidden', !room || !room.locked);
+
+      const inThisRoom = room && state.joinedVoiceRoomId === room.id;
+      $('btn-join-leave').textContent = inThisRoom ? 'Sesten Ayrıl' : 'Sese Katıl';
+      $('btn-join-leave').onclick = () => {
+        if (!room) return;
+        ensureAudioCtx();
+        if (inThisRoom) {
+          send({ type: 'leave-voice' });
+          leaveVoiceLocal();
+          renderAll();
+        } else {
+          send({ type: 'join-voice', roomId: room.id });
+        }
+      };
+
+      const members = room
+        ? Array.from(state.users.values()).filter((u) => u.voiceRoomId === room.id)
+        : [];
+      const grid = $('stage-grid');
+      grid.innerHTML = '';
+
+      if (!members.length) {
+        grid.innerHTML = `<div class="empty-stage">Bu ses odası şu an boş. <b>Sese Katıl</b> ile başlayabilirsin.</div>`;
+      } else {
+        members.forEach((u) => {
+          const isMe = state.self && u.id === state.self.id;
+          const tile = document.createElement('div');
+          tile.className = 'tile' + (state.speaking.has(u.id) ? ' speaking' : '');
+          tile.dataset.uid = u.id;
+
+          const flags = [];
+          if (u.isAdmin) flags.push(`<span class="chip warn">Sahip</span>`);
+          if (u.serverMuted) flags.push(`<span class="chip bad">Sunucu Susturdu</span>`);
+          else if (u.muted) flags.push(`<span class="chip bad">Sessiz</span>`);
+          if (u.deafened) flags.push(`<span class="chip bad">Sağır</span>`);
+          if (!flags.length) flags.push(`<span class="chip ok">Ses Açık</span>`);
+
+          const initials = esc(u.name.slice(0, 2).toUpperCase());
+          tile.innerHTML = `
+            <div class="tile-top">
+              <div class="avatar" style="background:${esc(u.color)}">${initials}</div>
+              <div style="min-width:0;flex:1">
+                <div class="tile-name">${esc(u.name)}${isMe ? ' (sen)' : ''}</div>
+                <div class="tile-flags">${flags.join('')}</div>
+              </div>
+            </div>
+          `;
+
+          if (!isMe) {
+            const vol = state.volumes[u.id] ?? 100;
+            const vr = document.createElement('div');
+            vr.className = 'vol-row';
+            vr.innerHTML = `<span>Ses</span><input type="range" min="0" max="200" value="${vol}" /><span class="v-val">%${vol}</span>`;
+            const rng = vr.querySelector('input');
+            const lbl = vr.querySelector('.v-val');
+            rng.oninput = () => {
+              const v = Number(rng.value);
+              state.volumes[u.id] = v;
+              lbl.textContent = `%${v}`;
+              const p = state.peers.get(u.id);
+              if (p && p.gain) p.gain.gain.value = state.deafened ? 0 : (v / 100);
+              savePrefs();
+            };
+            tile.appendChild(vr);
+          }
+
+          if (state.self && state.self.isAdmin && !isMe) {
+            const adm = document.createElement('div');
+            adm.className = 'tile-admin';
+            const bMute = document.createElement('button');
+            bMute.className = 'mini-btn';
+            bMute.textContent = u.serverMuted ? 'Sesi Aç' : 'Sustur';
+            bMute.onclick = () => send({ type: 'admin-mute', targetId: u.id, muted: !u.serverMuted });
+
+            const bKick = document.createElement('button');
+            bKick.className = 'mini-btn';
+            bKick.textContent = 'At';
+            bKick.onclick = () => send({ type: 'admin-kick-voice', targetId: u.id });
+
+            const bBan = document.createElement('button');
+            bBan.className = 'mini-btn danger';
+            bBan.textContent = 'Ban';
+            bBan.onclick = () => send({ type: 'admin-ban', targetId: u.id });
+
+            adm.append(bMute, bKick, bBan);
+            tile.appendChild(adm);
+          }
+          grid.appendChild(tile);
+        });
+      }
+
+      const allUsers = Array.from(state.users.values());
+      $('online-title').textContent = `Sunucudaki Kişiler (${allUsers.length})`;
+      const oList = $('online-list');
+      oList.innerHTML = '';
+      allUsers.forEach((u) => {
+        const chip = document.createElement('div');
+        chip.className = 'online-chip';
+        chip.innerHTML = `<span class="dot" style="background:${esc(u.color)}"></span><span>${esc(u.name)}${u.isAdmin ? ' ★' : ''}</span>`;
+        oList.appendChild(chip);
+      });
+    }
+
+    function renderChat() {
+      const room = state.rooms.find((r) => r.id === state.activeTextRoomId);
+      $('chat-title').textContent = room ? `#${room.name}` : '#sohbet';
+      $('chat-lock-badge').classList.toggle('hidden', !room || !room.locked);
+
+      const listEl = $('chat-messages');
+      listEl.innerHTML = '';
+      const list = (room && state.messages[room.id]) || [];
+      list.forEach((m) => {
+        const isMe = state.self && m.userId === state.self.id;
+        const row = document.createElement('div');
+        row.className = 'bubble-row' + (isMe ? ' me' : '');
+        const time = new Date(m.ts).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+
+        const meta = document.createElement('div');
+        meta.className = 'bubble-meta';
+        meta.innerHTML = `<strong style="color:${esc(m.color)}">${esc(m.name)}${m.isAdmin ? ' ★' : ''}</strong><span>${time}</span>`;
+        if (state.self && state.self.isAdmin) {
+          const del = document.createElement('button');
+          del.className = 'del-msg';
+          del.textContent = 'sil';
+          del.onclick = () => send({ type: 'delete-msg', roomId: room.id, msgId: m.id });
+          meta.appendChild(del);
+        }
+
+        const bubble = document.createElement('div');
+        bubble.className = 'bubble';
+        bubble.textContent = m.text;
+        row.append(meta, bubble);
+        listEl.appendChild(row);
+      });
+      listEl.scrollTop = listEl.scrollHeight;
+    }
+
+    function renderAdminLists() {
+      if (!state.self || !state.self.isAdmin) return;
+      const rWrap = $('admin-rooms');
+      rWrap.innerHTML = '';
+      state.rooms.forEach((r) => {
+        const row = document.createElement('div');
+        row.className = 'list-item';
+        const lbl = document.createElement('span');
+        lbl.textContent = `${r.type === 'voice' ? 'Ses' : 'Yazı'} · ${r.name}${r.locked ? ' (Kilitli)' : ''}`;
+        const btns = document.createElement('div');
+        btns.style.display = 'flex';
+        btns.style.gap = '6px';
+
+        const bLock = document.createElement('button');
+        bLock.className = 'mini-btn';
+        bLock.textContent = r.locked ? 'Aç' : 'Kilitle';
+        bLock.onclick = () => send({ type: 'admin-toggle-lock', roomId: r.id });
+
+        const bDel = document.createElement('button');
+        bDel.className = 'mini-btn danger';
+        bDel.textContent = 'Sil';
+        bDel.onclick = () => send({ type: 'admin-delete-room', roomId: r.id });
+
+        btns.append(bLock, bDel);
+        row.append(lbl, btns);
+        rWrap.appendChild(row);
+      });
+
+      const bWrap = $('admin-bans');
+      bWrap.innerHTML = '';
+      if (!state.bans.length) {
+        bWrap.innerHTML = `<div class="sub" style="margin:0">Engellenmiş kimse yok.</div>`;
+        return;
+      }
+      state.bans.forEach((b) => {
+        const row = document.createElement('div');
+        row.className = 'list-item';
+        const lbl = document.createElement('span');
+        lbl.textContent = `${b.name} (${b.ip})`;
+        const unban = document.createElement('button');
+        unban.className = 'mini-btn';
+        unban.textContent = 'Kaldır';
+        unban.onclick = () => send({ type: 'admin-unban', ip: b.ip });
+        row.append(lbl, unban);
+        bWrap.appendChild(row);
+      });
+    }
+
+    function updateDockUi() {
+      const srvMuted = state.self && state.self.serverMuted;
+      const micBtn = $('btn-mic');
+      if (srvMuted) {
+        micBtn.textContent = 'Sunucu Susturdu';
+        micBtn.className = 'dock-btn off';
+      } else if (state.muted) {
+        micBtn.textContent = 'Mikrofon: Kapalı (M)';
+        micBtn.className = 'dock-btn off';
+      } else {
+        micBtn.textContent = 'Mikrofon: Açık (M)';
+        micBtn.className = 'dock-btn on';
+      }
+
+      const dBtn = $('btn-deaf');
+      dBtn.textContent = state.deafened ? 'Kulaklık: Kapalı (D)' : 'Kulaklık: Açık (D)';
+      dBtn.className = 'dock-btn' + (state.deafened ? ' off' : '');
+
+      const pBtn = $('btn-ptt');
+      pBtn.textContent = state.pttEnabled ? `Bas-Konuş: ${state.pttKey}` : 'Bas-Konuş: Kapalı';
+      pBtn.className = 'dock-btn' + (state.pttEnabled ? ' ptt' : '');
+    }
+
+    function toggleMute() {
+      if (state.self && state.self.serverMuted) {
+        toast('Mikrofonun yönetici tarafından susturuldu.');
+        return;
+      }
+      state.muted = !state.muted;
+      applyLocalTrackState();
+      pushSelfState();
+      updateDockUi();
+    }
+
+    function toggleDeafen() {
+      state.deafened = !state.deafened;
+      for (const [peerId, p] of state.peers.entries()) {
+        if (p.gain) p.gain.gain.value = state.deafened ? 0 : ((state.volumes[peerId] ?? 100) / 100);
+      }
+      applyLocalTrackState();
+      pushSelfState();
+      updateDockUi();
+    }
+
+    $('btn-mic').onclick = toggleMute;
+    $('btn-deaf').onclick = toggleDeafen;
+    $('btn-ptt').onclick = () => {
+      state.pttEnabled = !state.pttEnabled;
+      state.pttHeld = false;
+      $('chk-ptt').checked = state.pttEnabled;
+      applyLocalTrackState();
+      pushSelfState();
+      updateDockUi();
+      savePrefs();
+    };
+
+    $('btn-logout').onclick = () => { if (state.ws) state.ws.close(); };
+
+    $('chat-form').onsubmit = (e) => {
+      e.preventDefault();
+      const text = $('chat-input').value.trim();
+      if (!text || !state.activeTextRoomId) return;
+      send({ type: 'chat', roomId: state.activeTextRoomId, text });
+      $('chat-input').value = '';
+    };
+
+    window.addEventListener('keydown', (e) => {
+      const tag = (e.target.tagName || '').toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || !state.self) return;
+      const k = e.key.toUpperCase();
+      if (k === 'M' && !e.repeat) toggleMute();
+      if (k === 'D' && !e.repeat) toggleDeafen();
+      if (state.pttEnabled && k === state.pttKey && !state.pttHeld) {
+        state.pttHeld = true;
+        applyLocalTrackState();
+        pushSelfState();
+      }
+    });
+    window.addEventListener('keyup', (e) => {
+      if (!state.pttEnabled) return;
+      if (e.key.toUpperCase() === state.pttKey && state.pttHeld) {
+        state.pttHeld = false;
+        applyLocalTrackState();
+        pushSelfState();
+      }
+    });
+    window.addEventListener('blur', () => {
+      if (state.pttHeld) {
+        state.pttHeld = false;
+        applyLocalTrackState();
+        pushSelfState();
+      }
+    });
+
+    async function loadDevices() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+      const devs = await navigator.mediaDevices.enumerateDevices();
+      const mics = devs.filter((d) => d.kind === 'audioinput');
+      const spks = devs.filter((d) => d.kind === 'audiooutput');
+      $('sel-mic').innerHTML = mics.map((d, i) => `<option value="${esc(d.deviceId)}">${esc(d.label || 'Mikrofon ' + (i + 1))}</option>`).join('');
+      $('sel-spk').innerHTML = spks.map((d, i) => `<option value="${esc(d.deviceId)}">${esc(d.label || 'Çıkış ' + (i + 1))}</option>`).join('');
+      if (state.micId) $('sel-mic').value = state.micId;
+      if (state.spkId) $('sel-spk').value = state.spkId;
+    }
+
+    $('btn-settings').onclick = () => {
+      loadDevices().catch(() => {});
+      $('modal-settings').classList.remove('hidden');
+    };
+    $('btn-admin').onclick = () => {
+      renderAdminLists();
+      $('modal-admin').classList.remove('hidden');
+    };
+    document.querySelectorAll('[data-close]').forEach((b) => {
+      b.onclick = () => {
+        $(b.dataset.close).classList.add('hidden');
+        if (b.dataset.close === 'modal-settings') stopMicTest();
+      };
+    });
+
+    function stopMicTest() {
+      clearInterval(state.testTimer);
+      state.testTimer = null;
+      if (state.testStream) {
+        state.testStream.getTracks().forEach((t) => t.stop());
+        state.testStream = null;
+      }
+      $('test-meter-fill').style.width = '0%';
+      $('btn-test-mic').textContent = 'Mikrofon Testi';
+    }
+
+    $('btn-test-mic').onclick = async () => {
+      if (state.testStream) { stopMicTest(); return; }
+      try {
+        const audio = { echoCancellation: $('chk-ec').checked, noiseSuppression: $('chk-ns').checked, autoGainControl: $('chk-agc').checked };
+        if ($('sel-mic').value) audio.deviceId = { exact: $('sel-mic').value };
+        state.testStream = await navigator.mediaDevices.getUserMedia({ audio });
+        const ctx = ensureAudioCtx();
+        const src = ctx.createMediaStreamSource(state.testStream);
+        const an = ctx.createAnalyser();
+        an.fftSize = 256;
+        src.connect(an);
+        const buf = new Uint8Array(an.frequencyBinCount);
+        $('btn-test-mic').textContent = 'Testi Durdur';
+        state.testTimer = setInterval(() => {
+          an.getByteFrequencyData(buf);
+          const avg = buf.reduce((a, b) => a + b, 0) / buf.length;
+          $('test-meter-fill').style.width = `${Math.min(100, avg * 2.4)}%`;
+        }, 80);
+      } catch {
+        toast('Mikrofon testi başlatılamadı.');
+      }
+    };
+
+    $('btn-save-settings').onclick = async () => {
+      stopMicTest();
+      state.micId = $('sel-mic').value;
+      state.spkId = $('sel-spk').value;
+      state.pttEnabled = $('chk-ptt').checked;
+      state.pttKey = ($('in-ptt-key').value || 'V').toUpperCase().slice(0, 1);
+      state.ns = $('chk-ns').checked;
+      state.ec = $('chk-ec').checked;
+      state.agc = $('chk-agc').checked;
+      savePrefs();
+      updateDockUi();
+
+      if (state.audioCtx && state.spkId && typeof state.audioCtx.setSinkId === 'function') {
+        state.audioCtx.setSinkId(state.spkId).catch(() => {});
+      }
+      if (state.joinedVoiceRoomId) {
+        stopMic();
+        const ok = await acquireMic();
+        if (ok && state.localStream) {
+          const newTrack = state.localStream.getAudioTracks()[0];
+          for (const p of state.peers.values()) {
+            const sender = p.pc.getSenders().find((s) => s.track && s.track.kind === 'audio');
+            if (sender && newTrack) sender.replaceTrack(newTrack).catch(() => {});
+          }
+          applyLocalTrackState();
+        }
+      }
+      $('modal-settings').classList.add('hidden');
+      toast('Ses ayarları güncellendi.');
+    };
+
+    $('btn-add-room').onclick = () => {
+      const name = $('in-new-room').value.trim();
+      if (!name) return;
+      send({ type: 'admin-create-room', name, roomType: $('sel-new-type').value });
+      $('in-new-room').value = '';
+    };
+  </script>
+</body>
+</html>
